@@ -10,13 +10,37 @@ import { SiteHeader } from './site-header'
 import { Hero } from './hero'
 import { EmptyOutput } from './empty-output'
 import { StudyResults } from './study-results'
+import { PricingModal } from './pricing-modal'
 
 type Status = 'idle' | 'loading' | 'done'
+
+const FREE_LIMIT = 2
+const FREE_GENERATIONS_KEY = 'cramkit.free-generations'
+
+function readFreeGenerationCount(): number {
+  try {
+    const raw = localStorage.getItem(FREE_GENERATIONS_KEY)
+    const parsed = raw === null ? 0 : Number.parseInt(raw, 10)
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0
+  } catch {
+    return 0
+  }
+}
+
+function recordFreeGeneration(): void {
+  try {
+    localStorage.setItem(FREE_GENERATIONS_KEY, String(readFreeGenerationCount() + 1))
+  } catch {
+    // storage unavailable (private mode); allow generation rather than block
+  }
+}
 
 export function StudyApp() {
   const [status, setStatus] = useState<Status>('idle')
   const [pack, setPack] = useState<StudyPack | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [generationsUsed, setGenerationsUsed] = useState(0)
+  const [pricingOpen, setPricingOpen] = useState(false)
   const [mode, setMode] = useState<InputMode>('text')
   const [text, setText] = useState('')
   const [activeDemo, setActiveDemo] = useState<string | null>(null)
@@ -38,6 +62,12 @@ export function StudyApp() {
 
   async function handleSubmit(submission: NotesSubmission) {
     setError(null)
+    const used = readFreeGenerationCount()
+    setGenerationsUsed(used)
+    if (used >= FREE_LIMIT) {
+      setPricingOpen(true)
+      return
+    }
     setStatus('loading')
     scrollIntoViewOnMobile(outputRef.current)
     try {
@@ -68,6 +98,8 @@ export function StudyApp() {
         )
       }
       if (!data) throw new Error('The server returned an invalid response.')
+      recordFreeGeneration()
+      setGenerationsUsed((n) => n + 1)
       setPack(data as StudyPack)
       setStatus('done')
     } catch (err) {
@@ -115,6 +147,8 @@ export function StudyApp() {
           </div>
         </div>
       </main>
+
+      <PricingModal open={pricingOpen} usedCount={generationsUsed} onClose={() => setPricingOpen(false)} />
     </div>
   )
 }
