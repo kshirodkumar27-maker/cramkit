@@ -10,6 +10,7 @@ import { SiteHeader } from './site-header'
 import { Hero } from './hero'
 import { EmptyOutput } from './empty-output'
 import { StudyResults } from './study-results'
+import { Faq } from './faq'
 import { PricingModal } from './pricing-modal'
 
 type Status = 'idle' | 'loading' | 'done'
@@ -146,6 +147,8 @@ export function StudyApp() {
             {status === 'done' && pack && <StudyResults key={pack.title} pack={pack} />}
           </div>
         </div>
+
+        <Faq />
       </main>
 
       <PricingModal open={pricingOpen} usedCount={generationsUsed} onClose={() => setPricingOpen(false)} />
